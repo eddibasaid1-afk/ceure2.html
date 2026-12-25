@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAID - قلوبة</title>
+<style>
+body{margin:0;background:#0f172a;color:white;font-family:Arial;text-align:center}
+button{padding:14px 35px;font-size:22px;border:0;border-radius:30px;background:#ef4444;color:white;margin:10px}
+.app{display:flex;gap:10px;padding:10px;flex-wrap:wrap}
+.explain{flex:1;min-width:200px;background:#1e293b;border-radius:15px;padding:15px;font-size:22px;line-height:1.8}
+.main{flex:2;min-width:300px}
+canvas{background:white;border-radius:15px;width:100%;max-width:500px}
+pre{background:black;color:#22ff88;padding:15px;border-radius:15px;direction:ltr;text-align:left;font-size:15px;min-height:210px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+
+<h1>❤️ SAID - غير قلوبة</h1>
+<button id="btn">▶ بدا</button>
+
+<div class="app">
+  <div class="explain">
+    <h2>📖 الشرح</h2>
+    <div id="explain">كليكي على بدا</div>
+  </div>
+  <div class="main">
+    <canvas id="c" width="500" height="420"></canvas>
+    <pre id="code"></pre>
+  </div>
+</div>
+
+<script>
+var canvas = document.getElementById("c");
+var ctx = canvas.getContext("2d");
+var codeBox = document.getElementById("code");
+var explainBox = document.getElementById("explain");
+var audio = null;
+var heartTimer = null;
+var noiseBuffer = null;
+
+function initAudio() {
+  if (audio) return;
+  audio = new (window.AudioContext || window.webkitAudioContext)();
+  // كنصنعو الضجيج ديال طقطقة الكلافيي
+  var size = audio.sampleRate * 0.1;
+  noiseBuffer = audio.createBuffer(1, size, audio.sampleRate);
+  var data = noiseBuffer.getChannelData(0);
+  for (var i = 0; i < size; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / size, 3);
+  }
+}
+
+// صوت كلافيي حقيقي: طقة + ضربة خفيفة
+function keySound(isEnter) {
+  if (!audio) return;
+  var t = audio.currentTime;
+
+  // 1) الطقة ديال الزر
+  var noise = audio.createBufferSource();
+  noise.buffer = noiseBuffer;
+  var filter = audio.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.value = isEnter ? 900 : 1800 + Math.random() * 1200;
+  filter.Q.value = 1.2;
+  var g1 = audio.createGain();
+  g1.gain.setValueAtTime(isEnter ? 0.9 : 0.55, t);
+  g1.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+  noise.connect(filter);
+  filter.connect(g1);
+  g1.connect(audio.destination);
+  noise.start(t);
+  noise.stop(t + 0.08);
+
+  // 2) الضربة ديال لتحت ديال الزر
+  var o = audio.createOscillator();
+  var g2 = audio.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(isEnter ? 140 : 180 + Math.random() * 60, t);
+  o.frequency.exponentialRampToValueAtTime(70, t + 0.06);
+  g2.gain.setValueAtTime(isEnter ? 0.35 : 0.18, t);
+  g2.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+  o.connect(g2);
+  g2.connect(audio.destination);
+  o.start(t);
+  o.stop(t + 0.08);
+}
+
+function coeur(cx, cy, taille, couleur) {
+  ctx.beginPath();
+  for (var d = 0; d <= 360; d += 3) {
+    var t = d * Math.PI / 180;
+    var px = 16 * Math.pow(Math.sin(t), 3);
+    var py = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+    var X = cx + px * taille;
+    var Y = cy - py * taille;
+    if (d === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = couleur;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "white";
+  ctx.stroke();
+}
+
+var couleurs = ["#ef4444","#ec4899","#f97316","#facc15","#22c55e","#3b82f6","#a855f7"];
+var nbCoeurs = 0;
+
+function dessinerCoeurs() {
+  ctx.clearRect(0, 0, 500, 420);
+  var taille = 12;
+  for (var i = 0; i < nbCoeurs; i++) {
+    coeur(250, 205, taille, couleurs[i % couleurs.length]);
+    taille = taille * 0.82;
+  }
+  ctx.font = "bold 24px Arial";
+  ctx.fillStyle = "#111";
+  ctx.textAlign = "center";
+  ctx.fillText("❤️ SAID ❤️", 250, 405);
+}
+
+function coeurInfini() {
+  var zoom = 0;
+  clearInterval(heartTimer);
+  heartTimer = setInterval(function() {
+    ctx.clearRect(0, 0, 500, 420);
+    var taille = 10 + zoom;
+    var i = 0;
+    while (taille > 0.2) {
+      coeur(250, 205, taille, couleurs[i % couleurs.length]);
+      taille = taille * 0.82;
+      i++;
+    }
+    ctx.font = "bold 24px Arial";
+    ctx.fillStyle = "#111";
+    ctx.textAlign = "center";
+    ctx.fillText("❤️ SAID ♾️", 250, 405);
+    zoom += 0.09;
+    if (zoom > 2.2) zoom = 0;
+  }, 60);
+}
+
+var steps = [
+  {code: "coeur(taille=12)", explain: "كنرسمو القلب الكبير ❤️", draw: 1},
+  {code: "coeur(taille=9.8)", explain: "قلب آخر وسطو 🩷", draw: 1},
+  {code: "coeur(taille=8)", explain: "وقلب آخر وسطو 🧡", draw: 1},
+  {code: "coeur(taille=6.6)", explain: "وقلب آخر 💛", draw: 1},
+  {code: "coeur(taille=5.4)", explain: "وقلب آخر 💚", draw: 1},
+  {code: "while True:", explain: "دابا حلقة بلا نهاية ♾️", draw: 0},
+  {code: "    coeur(taille)", explain: "قلب وسط قلب وسط قلب... ما كيساليش ♾️❤️", draw: 2},
+  {code: "    taille *= 0.82", explain: "كل مرة كيصغار ويدخل للوسط", draw: 0},
+  {code: "# SAID ❤️", explain: "🎉 غير قلوبة ا سعيد!", draw: 0}
+];
+
+function doDraw(n) {
+  if (n === 1) { nbCoeurs++; dessinerCoeurs(); }
+  if (n === 2) coeurInfini();
+}
+
+var stepIndex = 0;
+var charIndex = 0;
+var timer = null;
+
+function typeNext() {
+  if (stepIndex >= steps.length) {
+    clearInterval(timer);
+    return;
+  }
+  var step = steps[stepIndex];
+  explainBox.textContent = step.explain;
+
+  if (charIndex < step.code.length) {
+    var ch = step.code[charIndex];
+    codeBox.textContent += ch;
+    if (ch !== " ") keySound(false);
+    charIndex++;
+  } else {
+    codeBox.textContent += "\n";
+    keySound(true); // صوت Enter الحقيقي
+    doDraw(step.draw);
+    stepIndex++;
+    charIndex = 0;
+    clearInterval(timer);
+    setTimeout(function() {
+      timer = setInterval(typeNext, 85);
+    }, 900);
+  }
+}
+
+document.getElementById("btn").onclick = function() {
+  initAudio();
+  if (audio.state === "suspended") audio.resume();
+  clearInterval(heartTimer);
+  ctx.clearRect(0, 0, 500, 420);
+  codeBox.textContent = "";
+  nbCoeurs = 0;
+  stepIndex = 0;
+  charIndex = 0;
+  clearInterval(timer);
+  timer = setInterval(typeNext, 85);
+};
+</script>
+</body>
+</html>
